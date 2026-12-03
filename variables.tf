@@ -207,10 +207,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_machines : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_machines : (
         v.zones == null || (alltrue([for x in v.zones : length(x) > 0]))
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_machines : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
   }
   validation {
     condition = alltrue([
@@ -223,10 +239,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.virtual_machines : (
+        v.storage_os_disk.os_type == null || (contains(["Linux", "Windows"], v.storage_os_disk.os_type))
+      )
+    ])
+    error_message = "must be one of: Linux, Windows"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_machines : (
+        v.storage_os_disk.managed_disk_type == null || (contains(["Premium_LRS", "Standard_LRS", "StandardSSD_LRS"], v.storage_os_disk.managed_disk_type))
+      )
+    ])
+    error_message = "must be one of: Premium_LRS, Standard_LRS, StandardSSD_LRS"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_machines : (
         v.storage_os_disk.disk_size_gb == null || (v.storage_os_disk.disk_size_gb >= 0 && v.storage_os_disk.disk_size_gb <= 32767)
       )
     ])
     error_message = "must be between 0 and 32767"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.virtual_machines : (
+        v.storage_data_disk == null || alltrue([for item in v.storage_data_disk : (item.managed_disk_type == null || (contains(["Premium_LRS", "Standard_LRS", "StandardSSD_LRS", "UltraSSD_LRS"], item.managed_disk_type)))])
+      )
+    ])
+    error_message = "must be one of: Premium_LRS, Standard_LRS, StandardSSD_LRS, UltraSSD_LRS"
   }
   validation {
     condition = alltrue([
@@ -284,6 +324,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 12 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 7 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
